@@ -318,7 +318,7 @@ bgm.src=MUSIC;
 const rate=()=>G.on&&G.endAt-Date.now()<=30000?FAST:SPEED;
 function tune(){
   if(mBtn.hidden)return;
-  if(music&&G.on){const r=rate();bgm.defaultPlaybackRate=r;bgm.playbackRate=r;bgm.preservesPitch=true;bgm.webkitPreservesPitch=true;bgm.play().catch(()=>{})}
+  if(music&&G.on&&Date.now()>=(G.musicAt||0)){const r=rate();bgm.defaultPlaybackRate=r;bgm.playbackRate=r;bgm.preservesPitch=true;bgm.webkitPreservesPitch=true;bgm.play().catch(()=>{})}
   else bgm.pause();
 }
 // 폰 브라우저는 버튼을 누를 때만 소리를 허락해서, 시작 버튼을 누를 때 미리 소리 없이 한 번 틀어 둬요.
@@ -353,7 +353,7 @@ function swish(c,t0){
   });
 }
 function ding(){if(!sound||!ac)return;try{if(ac.state==='suspended')ac.resume();swish(ac,ac.currentTime)}catch(e){}}
-// 시간이 끝나면 울리는 야학 종소리(웨스트민스터 차임): 도 미 레 솔(낮은), 도 레 미 도
+// 시작할 때와 시간이 끝날 때 울리는 야학 종소리(웨스트민스터 차임): 도 미 레 솔(낮은), 도 레 미 도
 function chime(c,t0){
   const out=c.createGain();out.gain.value=.5;
   const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=5000;out.connect(lp).connect(c.destination);
@@ -368,7 +368,7 @@ function chime(c,t0){
     });
   });
 }
-function bell(){if(!sound||!ac)return;try{if(ac.state==='suspended')ac.resume();chime(ac,ac.currentTime+.05)}catch(e){}}
+function bell(){if(!sound||!ac)return false;try{if(ac.state==='suspended')ac.resume();chime(ac,ac.currentTime+.05);return true}catch(e){return false}}
 
 // ---------- 판 그리기 ----------
 // 남는 자리에서 칠판이 더 크게 나오는 방향(가로 15칸 또는 세로 15칸)을 골라요.
@@ -456,7 +456,9 @@ function begin(cfg){
   P=null;if(cfg.mode==='round'){joined=null;played.add(cfg.rid)}
   G={on:true,mode:cfg.mode,rid:cfg.rid||null,v:gen(cfg.seed),score:0,endAt:cfg.endAt,saved:false};lastLive=-1;
   rank(false);scrollTo(0,0);
-  scoreEl.textContent='0';build();show(null);liveRank();try{bgm.currentTime=0}catch(e){}tune();quitB.hidden=false;rkOpen.style.visibility='hidden';lockSize(true);
+  scoreEl.textContent='0';build();show(null);liveRank();try{bgm.currentTime=0}catch(e){}
+  // 시작할 때도 종이 울려요. 노래는 종소리가 끝난 뒤에 나와요.
+  G.musicAt=bell()?Date.now()+4700:0;tune();quitB.hidden=false;rkOpen.style.visibility='hidden';lockSize(true);
 }
 function stopPlay(){G.on=false;tune();clearSel();quitB.hidden=true;rkOpen.style.visibility='';lockSize(false);liveRank()}
 function finish(save){
@@ -565,6 +567,7 @@ function tick(){
     }else if(P){if(now>=P.t)begin(P.cfg);else count('곧 시작해요',P.t-now,false)}
   }
   if(!G.on&&W1)winner();
+  if(G.on&&G.musicAt&&now>=G.musicAt){G.musicAt=0;tune()}
   if(G.on){const left=G.endAt-now;tfill.style.width=Math.max(0,left/DUR*100)+'%';setT(tleft,mm(left));tb.classList.toggle('low',left<=30000);if(music&&!bgm.paused&&bgm.playbackRate!==rate())bgm.playbackRate=rate();if(left<=0)finish(true)}
   else{tfill.style.width='100%';setT(tleft,mm(DUR));tb.classList.remove('low')}
   banner(sn);
