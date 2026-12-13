@@ -5,6 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>칠판 지우기 | 태청야학</title>
 <meta name="description" content="칠판에 분필로 쓴 숫자를 네모로 감싸 합이 10이면 지우는 2분 숫자 게임. 혼자 하거나 함께 대결하고 순위표를 봐요.">
+<!-- 카톡 등으로 링크를 보낼 때 나오는 미리보기 카드 -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="태청야학">
+<meta property="og:title" content="태청야학 칠판 지우기">
+<meta property="og:description" content="숫자의 합이 10이 되게 네모를 그려 지우는 2분 게임! 혼자 하거나 함께 대결해요.">
+<meta property="og:url" content="https://dreamtaechung.github.io/chalk-game/">
+<meta property="og:image" content="https://dreamtaechung.github.io/chalk-game/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<link rel="icon" href="icon.png">
+<link rel="apple-touch-icon" href="icon.png">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preload" href="https://cdn.jsdelivr.net/npm/@kfonts/hakgyoansim-bunpil@0.1.0/HakgyoansimBunpilR.woff2" as="font" type="font/woff2" crossorigin>
 <script>try{const t=localStorage.getItem('chalk10-theme');if(t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark')}catch(e){}</script>
@@ -45,6 +56,9 @@ button{font:inherit;font-weight:700;font-size:20px;min-height:42px;padding:0 16p
 button:hover{background:var(--btnh)}
 button:disabled{opacity:.5;cursor:default}
 .tools{display:flex;gap:6px;flex:none}
+/* 대결 중 내 순위 */
+#live{flex:none;font-size:18px;line-height:1.2;white-space:nowrap;padding:3px 10px;border-radius:999px;background:var(--track);color:var(--mute)}
+#live b{font-size:22px;color:var(--score)}
 .ic{width:42px;padding:0;display:grid;place-items:center}
 .ic svg{width:23px;height:23px}
 #quit{padding:0 12px}
@@ -94,13 +108,24 @@ button:disabled{opacity:.5;cursor:default}
 .ov button:hover{background:rgba(255,255,255,.1)}
 .ov button.pri{background:var(--yel);border-color:var(--yel);color:#22392e}
 .ov button.pri:hover{background:#ffeba3}
-.btns{display:flex;gap:10px;justify-content:center}
+.btns{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
 input{font:inherit;font-weight:700;font-size:20px;min-height:46px;width:min(100%,300px);padding:0 14px;border-radius:10px;border:2px solid rgba(248,247,241,.6);background:rgba(0,0,0,.15);color:var(--chalk);text-align:center}
 input::placeholder{color:#9fb8ab}
 #cLab{font-size:23px}
 #cNum{font-size:clamp(64px,18cqw,130px);line-height:1;color:var(--yel)}
 #cWho{font-size:20px;max-width:24em}
 #eScore{color:var(--yel)}
+#cMsg{font-size:18px;color:var(--yel)}
+#cMsg:empty{display:none}
+/* 대결 1등, 최고 기록 경신 */
+#eWin{white-space:pre-line;font-weight:700;font-size:clamp(34px,6.5cqw,56px);line-height:1.15;color:var(--yel)}
+#oEnd.rd h2{font-size:clamp(26px,4.4cqw,38px)}
+#eWin.wait{font-size:20px;font-weight:400;color:var(--soft)}
+#eWin.win{animation:pop .55s cubic-bezier(.2,1.6,.4,1)}
+#eBest{font-weight:700;font-size:23px;color:var(--pink);animation:pop .55s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(.5);opacity:0}}
+.dust{position:absolute;top:-8px;z-index:5;border-radius:50%;pointer-events:none;opacity:0;animation:fall 3s ease-in both}
+@keyframes fall{0%{opacity:0}8%{opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(220deg);opacity:0}}
 
 /* 대결 알림 쪽지: 화면 위에 떠서 칠판 크기를 바꾸지 않아요 */
 .note{position:fixed;z-index:20;top:8px;left:50%;width:min(94vw,660px);transform:translateX(-50%) rotate(-.4deg);display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px 12px;padding:10px 44px 10px 16px;background:#fff1a6;border-radius:4px;box-shadow:0 8px 20px rgba(70,45,20,.3)}
@@ -114,7 +139,7 @@ input::placeholder{color:#9fb8ab}
 .paper h2{font-size:34px;line-height:1.05;margin:0 0 10px}
 .paper .x{position:absolute;top:8px;right:8px;width:42px;padding:0;font-size:24px;line-height:1}
 .tabs{display:flex;gap:6px;flex:none}
-.tabs button{flex:1;padding:0 6px;background:var(--paper);font-size:19px}
+.tabs button{flex:1 1 auto;padding:0 5px;background:var(--paper);font-size:18px;white-space:nowrap}
 .tabs button[aria-selected=true]{background:var(--tabon);border-color:var(--tabon);color:#fff}
 .sub{flex:none;color:var(--mute);font-size:19px;margin:10px 0 6px;line-height:1.35;white-space:pre-line}
 .sub:empty{display:none}
@@ -131,6 +156,10 @@ li.top .n{color:var(--red)}
 /* 넓은 화면: 칠판 옆에 순위표 */
 @media(min-width:900px) and (min-height:500px){
   main{grid-template-columns:minmax(0,1fr) 320px}
+  /* 제목은 한 줄로, 칠판 바로 위 가운데에 */
+  header{grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) 332px;padding-top:16px}
+  h1{font-size:clamp(26px,calc((100vw - 490px) * .08),44px)}
+  h1 small{display:inline;font-size:.55em;margin:0 .35em 0 0;vertical-align:.16em}
   .paper{align-self:start;max-height:100%}
   #rkOpen,.paper .x,#rkBack{display:none!important}
 }
@@ -141,6 +170,7 @@ li.top .n{color:var(--red)}
 }
 /* 폰: 시간 막대는 점수 줄 아래 가는 줄로 */
 @media(max-width:480px){
+  #live small{display:none}
   .hud{position:relative;padding-bottom:12px}
   .tb{position:absolute;left:0;right:0;bottom:0;height:7px}
   #tleft{margin-left:auto}
@@ -149,7 +179,11 @@ li.top .n{color:var(--red)}
   header{padding:8px 12px 0}main{padding:6px 12px 10px}
   .sc span{font-size:18px}
   .note p{font-size:18px}
+  .tabs button{font-size:16px;padding:0 3px}
 }
+/* 아주 좁은 폰에서 대결 중일 때: '점수' 글자를 빼고, 더 좁으면 '현재'도 빼요 */
+@media(max-width:370px){.lv .sc span{display:none}#live{padding:3px 8px}}
+@media(max-width:340px){.lv #live .w{display:none}.lv .hud{gap:6px}}
 @media(max-height:520px){h1{font-size:22px}header{padding-top:6px}main{padding-top:4px;padding-bottom:6px}.play{gap:6px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -167,6 +201,7 @@ li.top .n{color:var(--red)}
   <section class="play" id="play">
     <div class="hud">
       <div class="sc"><span>점수</span><b id="score">0</b></div>
+      <span id="live" hidden></span>
       <div class="tb" id="tb"><i id="tfill"></i></div>
       <span id="tleft">2:00</span>
       <div class="tools"><button id="snd" class="ic"></button><button id="mus" class="ic"></button><button id="quit" hidden>그만</button></div>
@@ -183,15 +218,18 @@ li.top .n{color:var(--red)}
               <label for="nick">순위표에 쓸 이름</label>
               <input id="nick" maxlength="12" autocomplete="nickname" placeholder="예: 교장쌤">
               <div class="btns"><button id="bSolo" class="pri">혼자 하기</button><button id="bHost">함께 대결 열기</button><button id="bJoin" hidden>대결 참가하기</button></div>
-              <p class="hint" id="hint">함께 대결을 열면<br>모두에게 알림이 가요!<br>20초 뒤에 참가한 사람끼리<br>같은 숫자로 동시에 대결 시작!</p>
+              <p class="hint" id="hint">함께 대결을 열면<br>모두에게 알림이 가요!<br>1분 뒤에 참가한 사람끼리<br>같은 숫자로 동시에 대결 시작!</p>
             </div>
             <div id="oCount" hidden>
               <p id="cLab"></p><b id="cNum"></b><p id="cWho"></p>
-              <div class="btns"><button id="cGo" class="pri" hidden>바로 시작</button><button id="cCancel">나가기</button></div>
+              <div class="btns"><button id="cGo" class="pri" hidden>바로 시작</button><button id="cShare">카톡으로 부르기</button><button id="cCancel">나가기</button></div>
+              <p id="cMsg" role="status"></p>
             </div>
             <div id="oEnd" hidden>
               <p id="eMode"></p>
-              <h2><b id="eScore">0</b>개 지웠어요</h2>
+              <p id="eWin" hidden></p>
+              <h2><span id="eMe"></span><b id="eScore">0</b>개 지웠어요</h2>
+              <p id="eBest" hidden></p>
               <p id="eSave"></p>
               <div class="btns"><button id="eAgain" class="pri">다시 하기</button><button id="eHome">처음으로</button></div>
             </div>
@@ -208,7 +246,8 @@ li.top .n{color:var(--red)}
     <div class="tabs" role="tablist">
       <button role="tab" data-t="round" id="tRound">이번 대결</button>
       <button role="tab" data-t="today" id="tToday">오늘</button>
-      <button role="tab" data-t="all" id="tAll">역대 랭킹</button>
+      <button role="tab" data-t="week" id="tWeek">이번 주</button>
+      <button role="tab" data-t="all" id="tAll">역대</button>
     </div>
     <p class="sub" id="rhead"></p>
     <ol id="list"></ol>
@@ -225,15 +264,18 @@ const API='https://script.google.com/macros/s/AKfycbw-H_bEUd-wK4i861w7GGscKCYw0j
 const MUSIC='bgm.mp3',SPEED=1.3,FAST=1.6;   // 평소 1.3배, 30초 남으면 1.6배
 
 const $=s=>document.querySelector(s);
-const grid=$('#grid'),gw=$('#gw'),frame=$('#frame'),fit=$('#fit'),sel=$('#sel'),ov=$('#ov'),scoreEl=$('#score'),tfill=$('#tfill'),tleft=$('#tleft'),tb=$('#tb'),nickIn=$('#nick'),bHost=$('#bHost'),bJoin=$('#bJoin'),hint=$('#hint'),ban=$('#ban'),banT=$('#banT'),banB=$('#banB'),sBtn=$('#snd'),mBtn=$('#mus'),cGo=$('#cGo'),quitB=$('#quit'),rkOpen=$('#rkOpen');
+const liveEl=$('#live'),cShare=$('#cShare'),cMsg=$('#cMsg'),eWin=$('#eWin'),eBest=$('#eBest'),bSolo=$('#bSolo'),grid=$('#grid'),gw=$('#gw'),frame=$('#frame'),fit=$('#fit'),sel=$('#sel'),ov=$('#ov'),scoreEl=$('#score'),tfill=$('#tfill'),tleft=$('#tleft'),tb=$('#tb'),nickIn=$('#nick'),bHost=$('#bHost'),bJoin=$('#bJoin'),hint=$('#hint'),ban=$('#ban'),banT=$('#banT'),banB=$('#banB'),sBtn=$('#snd'),mBtn=$('#mus'),cGo=$('#cGo'),quitB=$('#quit'),rkOpen=$('#rkOpen');
 const DUR=120000,W=15,H=10,N=W*H,HINT=hint.innerHTML;
 const WIDE=matchMedia('(min-width:900px) and (min-height:500px)');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const mm=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const rnd32=()=>Math.floor(Math.random()*4294967296)>>>0;
 const hm=t=>new Date(t).toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'});
-// 오늘 날짜(한국 시간, 연도 없이): 예) 12월 14일
-const md=t=>{const p=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric'}).formatToParts(new Date(t)),g=k=>(p.find(x=>x.type===k)||{}).value;return `${g('month')}월 ${g('day')}일`};
+// 한국 시간 날짜(연도 없이): 예) 12월 14일
+const kst=t=>new Date(t+9*3600e3);
+const md=t=>{const k=kst(t);return `${k.getUTCMonth()+1}월 ${k.getUTCDate()}일`};
+// 이번 주(월요일 시작): 예) 12월 3주차. 두 달에 걸친 주는 목요일이 있는 달로 셈해요.
+const wk=t=>{const k=kst(t),th=new Date(k.getTime()+(3-(k.getUTCDay()+6)%7)*864e5);return `${th.getUTCMonth()+1}월 ${Math.ceil(th.getUTCDate()/7)}주차`};
 const setT=(el,t)=>{if(el.textContent!==t)el.textContent=t};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const gid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -260,7 +302,7 @@ sysDark.addEventListener&&sysDark.addEventListener('change',e=>{let t=null;try{t
 theme();
 
 let G={on:false,v:gen(rnd32()),score:0},cells=[],cols=W,rows=H,P=null,joined=null,D=null,ac=null;
-let R=null,rk={today:[],all:[],round:[]},tab='today',net=API?'load':'none',off=0,pt=null,hostKey=null,banHide=null,hintMode='';
+let R=null,rk={today:[],week:[],all:[],round:[],live:[]},tab='today',net=API?'load':'none',off=0,pt=null,hostKey=null,banHide=null,hintMode='';
 const played=new Set();
 let nick='',sound=true,music=true;
 try{nick=localStorage.getItem('chalk10-nick')||'';sound=localStorage.getItem('chalk10-sound')!=='0';music=localStorage.getItem('chalk10-music')!=='0'}catch(e){}
@@ -282,6 +324,8 @@ function tune(){
 // 폰 브라우저는 버튼을 누를 때만 소리를 허락해서, 시작 버튼을 누를 때 미리 소리 없이 한 번 틀어 둬요.
 let unlocked=false;
 function unlock(){
+  // 효과음(쇽샥, 종소리)도 버튼을 누를 때 미리 준비해 둬요.
+  if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(_){}}else if(ac.state==='suspended'){try{ac.resume()}catch(_){}}
   if(unlocked||mBtn.hidden)return;unlocked=true;
   bgm.muted=true;const done=()=>{if(!G.on)bgm.pause();bgm.muted=false};
   try{bgm.play().then(done,done)}catch(e){done()}
@@ -309,6 +353,22 @@ function swish(c,t0){
   });
 }
 function ding(){if(!sound||!ac)return;try{if(ac.state==='suspended')ac.resume();swish(ac,ac.currentTime)}catch(e){}}
+// 시간이 끝나면 울리는 야학 종소리(웨스트민스터 차임): 도 미 레 솔(낮은), 도 레 미 도
+function chime(c,t0){
+  const out=c.createGain();out.gain.value=.5;
+  const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=5000;out.connect(lp).connect(c.destination);
+  const F={sol:392,do:523.25,re:587.33,mi:659.25},q=.48;
+  [['do',0],['mi',1],['re',2],['sol',3],['do',6],['re',7],['mi',8],['do',9]].forEach(([n,b])=>{
+    const t=t0+b*q,f=F[n],len=b===3||b===9?3.2:2.2;
+    [[1,1],[2,.28],[3,.07],[4.07,.05],[5.4,.025]].forEach(([m,a])=>{
+      const o=c.createOscillator(),g=c.createGain(),end=t+len/Math.pow(m,.6);
+      o.type='sine';o.frequency.value=f*m;
+      g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(a*.34,t+.006);g.gain.exponentialRampToValueAtTime(.0001,end);
+      o.connect(g).connect(out);o.start(t);o.stop(end+.02);
+    });
+  });
+}
+function bell(){if(!sound||!ac)return;try{if(ac.state==='suspended')ac.resume();chime(ac,ac.currentTime+.05)}catch(e){}}
 
 // ---------- 판 그리기 ----------
 // 남는 자리에서 칠판이 더 크게 나오는 방향(가로 15칸 또는 세로 15칸)을 골라요.
@@ -353,13 +413,13 @@ function commit(){
   G.score+=n.length;scoreEl.textContent=G.score;
   const wp=document.createElement('i');wp.className='wipe';wp.style.cssText=`left:${l}px;top:${t}px;width:${w}px;height:${h}px`;gw.appendChild(wp);setTimeout(()=>wp.remove(),600);
   const p=document.createElement('b');p.className='pop';p.textContent='+'+n.length;p.style.left=(l+w/2)+'px';p.style.top=t+'px';gw.appendChild(p);setTimeout(()=>p.remove(),950);
-  ding();
+  ding();liveRank();if(tab==='round')renderRank();
 }
 frame.addEventListener('pointerdown',e=>{
   if(!G.on||e.button>0)return;
   if(D)commit();
   e.preventDefault();
-  if(sound&&!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(_){}}
+  if(sound&&!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)()}catch(_){}}else if(ac&&ac.state==='suspended'){try{ac.resume()}catch(_){}}
   try{frame.setPointerCapture(e.pointerId)}catch(_){}
   const b=gw.getBoundingClientRect(),x=clamp(e.clientX-b.left,b.width),y=clamp(e.clientY-b.top,b.height);
   D={id:e.pointerId,b,x0:x,y0:y,x1:x,y1:y};pick();
@@ -389,24 +449,87 @@ function count(lab,ms,who){
   // 대결을 연 사람만 '바로 시작'을 볼 수 있어요.
   const go=!!(who&&R&&hostKey&&hostKey.rid===R.id&&R.startAt-sNow()>6500);
   if(cGo.hidden===go){cGo.hidden=!go;fitOv()}
+  // 대결을 기다리는 동안에는 누구나 '카톡으로 부르기'를 쓸 수 있어요.
+  if(cShare.hidden!==!who){cShare.hidden=!who;if(!who)setT(cMsg,'');fitOv()}
 }
 function begin(cfg){
   P=null;if(cfg.mode==='round'){joined=null;played.add(cfg.rid)}
-  G={on:true,mode:cfg.mode,rid:cfg.rid||null,v:gen(cfg.seed),score:0,endAt:cfg.endAt};
+  G={on:true,mode:cfg.mode,rid:cfg.rid||null,v:gen(cfg.seed),score:0,endAt:cfg.endAt,saved:false};lastLive=-1;
   rank(false);scrollTo(0,0);
-  scoreEl.textContent='0';build();show(null);try{bgm.currentTime=0}catch(e){}tune();quitB.hidden=false;rkOpen.style.visibility='hidden';lockSize(true);
+  scoreEl.textContent='0';build();show(null);liveRank();try{bgm.currentTime=0}catch(e){}tune();quitB.hidden=false;rkOpen.style.visibility='hidden';lockSize(true);
 }
-function stopPlay(){G.on=false;tune();clearSel();quitB.hidden=true;rkOpen.style.visibility='';lockSize(false)}
+function stopPlay(){G.on=false;tune();clearSel();quitB.hidden=true;rkOpen.style.visibility='';lockSize(false);liveRank()}
 function finish(save){
   if(!G.on)return;stopPlay();
   // 대결 중에 '그만'을 눌렀으면 다시 참가할 수 있어요.
-  if(!save){if(G.mode==='round')played.delete(G.rid);show('oStart');return}
+  if(!save){
+    if(G.mode==='round'){played.delete(G.rid);if(API)req({a:'live',rid:G.rid,name:nick||'익명',score:-1}).then(apply).catch(()=>{})}
+    show('oStart');return;
+  }
+  G.saved=true;bell();
   const round=G.mode==='round';
-  $('#eScore').textContent=G.score;$('#eMode').textContent=round?'함께 대결 결과':'혼자 하기 결과';
+  $('#eScore').textContent=G.score;$('#eMode').textContent=round?'함께 대결 결과':'혼자 하기 결과';$('#eMe').textContent=round?'나는 ':'';
+  eBest.hidden=true;eWin.hidden=true;eWin.textContent='';eWin.className='';
+  W1=round?{rid:G.rid,end:R&&R.id===G.rid?R.startAt+DUR:sNow(),shown:false}:null;
   // 대결이 끝나면 '처음으로'만 보여요.
   $('#eAgain').hidden=round;$('#eHome').className=round?'pri':'';
+  $('#oEnd').classList.toggle('rd',round);
   show('oEnd');store(G.score,round?G.rid:'');
-  if(round){tab='round';renderRank();if(!WIDE.matches)setTimeout(()=>{if(!G.on&&!$('#oEnd').hidden)rank(true)},1500)}
+  if(round){tab='round';renderRank()}
+}
+// 이번 대결 점수: 다 끝난 사람의 기록과 실시간 점수 중 큰 쪽, 내 점수는 내 화면 그대로
+function roundList(){
+  if(!R)return[];
+  const m=new Map(),put=(n,v)=>{if(!(m.get(n)>=v))m.set(n,v)};
+  for(const[n,v]of rk.round)put(n,v);
+  if(sNow()<R.startAt+DUR+60000)for(const[n,v]of rk.live)put(n,v);
+  if(G.rid===R.id&&(G.on||G.saved))put(nick||'익명',G.score);
+  return[...m].sort((a,b)=>b[1]-a[1]);
+}
+// 대결 중 점수 옆에 '현재 2등 (5명 중)'
+function liveRank(){
+  let h='';
+  if(G.on&&G.mode==='round'&&R&&G.rid===R.id){
+    const me=nick||'익명',L=roundList(),n=Math.max(L.length,R.j.length);
+    if(n>=2)h=`<span class="w">현재 </span><b>${1+L.filter(([k,v])=>k!==me&&v>G.score).length}</b>등<small> (${n}명 중)</small>`;
+  }
+  if(liveEl.innerHTML!==h)liveEl.innerHTML=h;liveEl.hidden=!h;document.body.classList.toggle('lv',!!h);
+}
+// 대결이 끝나면 모두의 점수가 모일 때까지(길어야 8초) 기다렸다가 1등을 알려요.
+let W1=null;
+function winner(){
+  if(!W1||!R||R.id!==W1.rid||$('#oEnd').hidden)return;
+  const since=sNow()-W1.end;if(since>30000){W1=null;return}
+  const got=new Set(rk.round.map(x=>x[0])),need=R.j.filter(n=>got.has(n)||rk.live.some(x=>x[0]===n));
+  if(!need.every(n=>got.has(n))&&since<8000){if(eWin.hidden){eWin.className='wait';eWin.textContent='1등을 확인하는 중이에요.';eWin.hidden=false;fitOv()}return}
+  const L=roundList();if(!L.length)return;
+  const top=L[0][1],t=`🏆 1등 ${L.filter(x=>x[1]===top).map(x=>x[0]).join(', ')}!\n${top}점`;
+  if(eWin.textContent!==t){eWin.className='win';eWin.textContent=t;eWin.hidden=false;fitOv();if(!W1.shown){W1.shown=true;dust()}}
+}
+// 축하 분필 가루
+function dust(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const box=$('#board'),hh=box.clientHeight+16,cs=['#f8f7f1','#ffe27a','#ffadb9','#bfe3cf'];
+  for(let k=0;k<48;k++){
+    const d=document.createElement('i'),z=4+Math.random()*6;d.className='dust';
+    d.style.cssText=`left:${Math.random()*100}%;width:${z}px;height:${z}px;background:${cs[k%4]};animation-delay:${(Math.random()*.9).toFixed(2)}s;animation-duration:${(2.2+Math.random()*1.6).toFixed(2)}s;--dx:${Math.round((Math.random()*2-1)*50)}px;--dy:${hh}px`;
+    box.appendChild(d);setTimeout(()=>d.remove(),5200);
+  }
+}
+// 카톡으로 부르기: 폰은 공유하기 창을 열고, 컴퓨터는 글과 주소를 복사해요.
+let msgT=null;
+function say(t){setT(cMsg,t);fitOv();clearTimeout(msgT);msgT=setTimeout(()=>{setT(cMsg,'');fitOv()},5000)}
+async function invite(){
+  if(!R)return;
+  const url=location.origin+location.pathname,sec=Math.ceil((R.startAt-sNow())/1000);
+  const text=`${iga(R.j[0]||'누군가')} 칠판 지우기 대결을 열었어요!\n${sec>=55?'1분':Math.max(1,sec)+'초'} 안에 들어오세요!`;
+  if(navigator.share&&matchMedia('(pointer:coarse)').matches){
+    try{await navigator.share({text,url});return}catch(e){if(e&&e.name==='AbortError')return}
+  }
+  const all=text+'\n'+url;let ok=false;
+  try{await navigator.clipboard.writeText(all);ok=true}catch(e){}
+  if(!ok){const ta=document.createElement('textarea');ta.value=all;ta.setAttribute('readonly','');ta.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(ta);ta.select();try{ok=document.execCommand('copy')}catch(e){}ta.remove()}
+  say(ok?'복사했어요! 카톡 대화방에 붙여 넣어 주세요.':'복사가 안 돼요. 주소창의 주소를 보내 주세요.');
 }
 function keepNick(){const v=nickIn.value.trim().slice(0,12);nick=v;try{localStorage.setItem('chalk10-nick',v)}catch(e){}}
 function solo(){keepNick();unlock();joined=null;const t=Date.now()+3000;P={t,cfg:{mode:'solo',seed:rnd32(),endAt:t+DUR}};tick()}
@@ -441,6 +564,7 @@ function tick(){
       else{joined=null;show('oStart')}
     }else if(P){if(now>=P.t)begin(P.cfg);else count('곧 시작해요',P.t-now,false)}
   }
+  if(!G.on&&W1)winner();
   if(G.on){const left=G.endAt-now;tfill.style.width=Math.max(0,left/DUR*100)+'%';setT(tleft,mm(left));tb.classList.toggle('low',left<=30000);if(music&&!bgm.paused&&bgm.playbackRate!==rate())bgm.playbackRate=rate();if(left<=0)finish(true)}
   else{tfill.style.width='100%';setT(tleft,mm(DUR));tb.classList.remove('low')}
   banner(sn);
@@ -449,6 +573,7 @@ function tick(){
   const mode=!API?'off':!open?'none':canJoin?'join':'busy';
   if(mode!==hintMode){
     hintMode=mode;bHost.hidden=mode!=='none';bJoin.hidden=mode!=='join';hint.hidden=mode==='off';
+    bJoin.className=mode==='join'?'pri':'';bSolo.className=mode==='join'?'':'pri';
     hint.innerHTML=mode==='join'?`${esc(iga(R.j[0]||'누군가'))} 연 대결이 열려 있어요!<br>대결 참가하기를 누르면 같이 해요!`:mode==='busy'?'대결이 진행 중이에요!<br>끝나면 새 대결을 열 수 있어요!':HINT;
     fitOv();
   }
@@ -473,22 +598,26 @@ async function req(body){
     return j;
   }finally{clearTimeout(tm)}
 }
-const arr=x=>Array.isArray(x)?x.filter(Array.isArray).slice(0,50).map(r=>[String(r[0]).slice(0,12),Math.max(0,Math.floor(+r[1]||0))]):[];
+const arr=x=>Array.isArray(x)?x.filter(Array.isArray).slice(0,60).map(r=>[String(r[0]).slice(0,12),Math.max(0,Math.floor(+r[1]||0))]):[];
 function apply(s){
   if(!s||typeof s!=='object')throw new Error('bad');
   const was=R?R.id:null,x=s.round;
   R=x&&+x.startAt?{id:String(x.id),seed:(+x.seed)>>>0,startAt:+x.startAt,j:Array.isArray(x.j)?x.j.slice(0,60).map(v=>String(v).slice(0,12)):[]}:null;
-  rk={today:arr(s.today),all:arr(s.all),round:arr(s.round_rank)};net='ok';
+  rk={today:arr(s.today),week:arr(s.week),all:arr(s.all),round:arr(s.round_rank),live:arr(s.live)};net='ok';
   if(R&&R.id!==was&&sNow()<R.startAt+DUR)tab='round';
-  renderRank();
+  renderRank();liveRank();
 }
 function sched(ms){clearTimeout(pt);pt=setTimeout(poll,ms)}
+let lastLive=-1;
 async function poll(){
   if(!API)return;
   if(document.hidden){sched(20000);return}
-  try{apply(await req())}catch(e){if(net!=='ok'){net='err';renderRank()}}
+  // 대결 중에는 3초마다 내 점수를 보내고 다른 사람 점수를 받아 와요.
+  const me=!!(G.on&&G.mode==='round'&&R&&G.rid===R.id);
+  const body=me&&G.score!==lastLive?{a:'live',rid:R.id,name:nick||'익명',score:G.score}:null;
+  try{const s=await req(body);apply(s);if(body&&s.ok!==false)lastLive=body.score}catch(e){if(net!=='ok'){net='err';renderRank()}}
   const sn=sNow();
-  sched(R&&sn<R.startAt?1500:R&&sn<R.startAt+DUR?6000:5000);
+  sched(R&&sn<R.startAt?1500:R&&sn<R.startAt+DUR?(me?3000:6000):R&&sn<R.startAt+DUR+20000?2000:5000);
 }
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&API)sched(100)});
 async function store(score,rid){
@@ -500,7 +629,11 @@ async function store(score,rid){
     try{
       const s=await req(body);
       if(s&&s.ok===false&&s.err==='score'){out.textContent='이 점수는 저장할 수 없어요.';return}
-      if(s&&s.ok!==false){apply(s);out.textContent=`"${nick||'익명'}" 이름으로 순위표에 올렸어요.`;fitOv();return}
+      if(s&&s.ok!==false){
+        apply(s);out.textContent=`"${nick||'익명'}" 이름으로 순위표에 올렸어요.`;
+        if(typeof s.prev==='number'&&s.prev>=0&&score>s.prev){eBest.textContent=`🎉 최고 기록 경신! (전 기록 ${s.prev}점)`;eBest.hidden=false}
+        fitOv();return;
+      }
     }catch(e){}
     await wait(1500*(k+1));
   }
@@ -512,13 +645,14 @@ function renderRank(){
   for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',String(b.dataset.t===tab));
   const L=$('#list'),E=$('#rempty');
   const SAME='같은 이름은 가장 높은 점수만 올라가요.';
-  setT($('#rhead'),tab==='round'?(R?`${hm(R.startAt)}에 ${iga(R.j[0]||'누군가')} 연 대결이에요.${R.j.length?`\n(참가 ${R.j.length}명: ${R.j.slice(0,20).join(', ')}${R.j.length>20?` 외 ${R.j.length-20}명`:''})`:''}`:''):tab==='today'?`${md(sNow())}의 최고 기록이에요.\n`+SAME:'지금까지의 최고 기록이에요.\n'+SAME);
-  const list=tab==='round'?(R?rk.round:[]):rk[tab];
+  const sn=sNow(),liveNow=!!(R&&sn>=R.startAt&&sn<R.startAt+DUR);
+  setT($('#rhead'),tab==='round'?(R?`${hm(R.startAt)}에 ${iga(R.j[0]||'누군가')} 연 대결이에요.${R.j.length?`\n(참가 ${R.j.length}명: ${R.j.slice(0,20).join(', ')}${R.j.length>20?` 외 ${R.j.length-20}명`:''})`:''}${liveNow?'\n점수가 실시간으로 올라와요.':''}`:''):tab==='today'?`${md(sn)}의 최고 기록이에요.\n`+SAME:tab==='week'?`${wk(sn)} 최고 기록이에요.\n`+SAME:'지금까지의 최고 기록이에요.\n'+SAME);
+  const list=tab==='round'?roundList():rk[tab]||[];
   let msg='';
   if(net==='none')msg='아직 점수 저장소가 연결되지 않았어요. 연습은 지금도 할 수 있어요.';
   else if(net==='load')msg='순위표를 불러오는 중이에요.';
   else if(net==='err')msg='순위표를 불러오지 못했어요. 잠시 뒤 다시 시도할게요.';
-  else if(!list.length)msg=tab==='round'?(R?'끝나는 대로 여기에 점수가 떠요.':'아직 열린 대결이 없어요.'):tab==='today'?'오늘은 아직 기록이 없어요.':'아직 기록이 없어요.';
+  else if(!list.length)msg=tab==='round'?(R?'끝나는 대로 여기에 점수가 떠요.':'아직 열린 대결이 없어요.'):tab==='today'?'오늘은 아직 기록이 없어요.':tab==='week'?'이번 주는 아직 기록이 없어요.':'아직 기록이 없어요.';
   E.hidden=!msg;setT(E,msg);
   let rank=0,prev=-1;
   const h=net!=='ok'?'':list.map(([n,v],k)=>{if(v!==prev){rank=k+1;prev=v}const me=!!nick&&n===nick;return `<li class="${me?'me':''}${rank<=3?' top':''}"><span class="n">${rank}</span><span class="nm">${esc(n)}</span><b class="v">${v}</b></li>`}).join('');
@@ -532,6 +666,7 @@ bJoin.addEventListener('click',join);
 banB.addEventListener('click',join);
 $('#banX').addEventListener('click',()=>{if(R)banHide=R.id;ban.hidden=true});
 cGo.addEventListener('click',goNow);
+cShare.addEventListener('click',invite);
 $('#cCancel').addEventListener('click',()=>{P=null;joined=null;show('oStart')});
 $('#eAgain').addEventListener('click',solo);
 $('#eHome').addEventListener('click',()=>{rank(false);show('oStart')});
@@ -545,6 +680,8 @@ for(const b of document.querySelectorAll('.tabs button'))b.addEventListener('cli
 if(document.fonts)document.fonts.ready.then(fitOv);
 
 icons();build();show('oStart');renderRank();setInterval(tick,100);sched(0);
+// 카톡 안에서 열리면 화면이 다 뜬 뒤에 크롬이나 사파리로 한 번 넘겨 봐요. 안 넘어가도 카톡 안에서 그대로 할 수 있어요.
+addEventListener('load',()=>setTimeout(()=>{try{if(/KAKAOTALK/i.test(navigator.userAgent)&&!sessionStorage.getItem('chalk10-ext')){sessionStorage.setItem('chalk10-ext','1');location.href='kakaotalk://web/openExternal?url='+encodeURIComponent(location.href)}}catch(e){}},300));
 }
 </script>
 </body>
