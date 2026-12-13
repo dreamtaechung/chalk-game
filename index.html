@@ -449,7 +449,8 @@ addEventListener('keydown',e=>{if(e.key==='Escape')rank(false)});
 function show(k){ov.hidden=!k;for(const id of['oStart','oCount','oEnd'])$('#'+id).hidden=id!==k;fitOv()}
 function count(lab,ms,who){
   if(ov.hidden||$('#oCount').hidden)show('oCount');
-  setT($('#cLab'),lab);setT($('#cNum'),ms>3000?mm(ms):String(Math.ceil(ms/1000)));
+  // 마지막 5초: 앞 2초는 '준비!', 그다음 3, 2, 1 (0:05, 0:04는 안 보여요)
+  setT($('#cLab'),lab);setT($('#cNum'),ms>5000?mm(ms):ms>3000?'준비!':String(Math.ceil(ms/1000)));
   setT($('#cWho'),who&&R&&R.j.length?'참가: '+R.j.slice(0,8).join(', ')+(R.j.length>8?` 외 ${R.j.length-8}명`:''):'');
   // 대결을 연 사람만 '바로 시작'을 볼 수 있어요.
   const go=!!(who&&R&&hostKey&&hostKey.rid===R.id&&R.startAt-sNow()>6500);
