@@ -3,55 +3,67 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>태청야학 칠판게임</title>
+<title>칠판 지우기 | 태청야학</title>
 <meta name="description" content="칠판에 분필로 쓴 숫자를 네모로 감싸 합이 10이면 지우는 2분 숫자 게임. 혼자 하거나 함께 대결하고 순위표를 봐요.">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="preload" href="https://cdn.jsdelivr.net/npm/@kfonts/hakgyoansim-bunpil@0.1.0/HakgyoansimBunpilR.woff2" as="font" type="font/woff2" crossorigin>
+<script>try{const t=localStorage.getItem('chalk10-theme');if(t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.classList.add('dark')}catch(e){}</script>
 <style>
 /* 글씨체: 학교안심 분필 (교육부, KERIS 무료 글씨체, OFL) */
 @font-face{font-family:Chalk;src:local('학교안심 분필'),local('Hakgyoansim Bunpil'),url(https://cdn.jsdelivr.net/npm/@kfonts/hakgyoansim-bunpil@0.1.0/HakgyoansimBunpilR.woff2) format('woff2');font-display:swap}
-:root{color-scheme:light;--wall:#ece3d3;--ink:#2b2620;--mute:#6a5f53;--board:#2d4a3c;--chalk:#f8f7f1;--yel:#ffe27a;--pink:#ffadb9;--soft:#d6e6dc;--ar:1.5}
+:root{color-scheme:light;--wall:#ece3d3;--ink:#2b2620;--mute:#6a5f53;--board:#2d4a3c;--chalk:#f8f7f1;--yel:#ffe27a;--pink:#ffadb9;--soft:#d6e6dc;--ar:1.5;
+  --btn:#fffaf0;--btnh:#fff;--line:rgba(43,38,32,.35);--track:rgba(43,38,32,.12);--bar:#2d4a3c;--score:#2d4a3c;--paper:#fffdf6;--rule:#dce8f2;--margin:rgba(209,69,63,.35);--me:rgba(255,226,122,.6);--shadow:rgba(70,45,20,.18);--tabon:#2d4a3c;--back:rgba(43,38,32,.4);--red:#c0392b}
+/* 다크모드: 바탕과 글씨, 순위표 종이만 어두워지고 칠판과 나무 틀은 그대로예요 */
+html.dark{color-scheme:dark;--wall:#1f1c19;--ink:#f1e9dc;--mute:#b9ab98;--btn:#2e2925;--btnh:#3a342f;--line:rgba(241,233,220,.3);--track:rgba(241,233,220,.14);--bar:#6fae8c;--score:#9fd3b5;--paper:#29251f;--rule:#3a342c;--margin:rgba(230,110,100,.45);--me:rgba(255,226,122,.22);--shadow:rgba(0,0,0,.45);--tabon:#3f6b55;--back:rgba(0,0,0,.55);--red:#ff8a80}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:var(--wall)}
 /* 한 화면에 딱 맞게: 주소창이 숨었다 나타나도 변하지 않는 높이(svh)를 기준으로 해요 */
 body{height:100vh;height:100svh;display:flex;flex-direction:column;color:var(--ink);font:400 20px/1.45 Chalk,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere;touch-action:manipulation;-webkit-text-size-adjust:100%}
 h1,h2,b,button,label,.sc span,#tleft,.n,.nm,#cNum,.s span,.pop,.rule{font-weight:700}
-header{flex:none;display:flex;align-items:center;gap:12px;width:100%;max-width:1320px;margin:0 auto;padding:10px 16px 0}
-h1{margin:0;flex:1;font-size:clamp(28px,4.4vw,48px);line-height:1.1;white-space:nowrap}
+header{flex:none;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;width:100%;max-width:1320px;margin:0 auto;padding:8px 16px 0}
+#dk{justify-self:start}
+h1{margin:0;text-align:center;font-size:clamp(25px,4vw,44px);line-height:1.08;white-space:nowrap}
+h1 small,.ov h2 small{display:block;font-size:.5em;letter-spacing:1px;margin-bottom:2px}
+h1 small{color:var(--mute)}
+/* 제목 앞 지우개 그림과 '쇽샥!' 효과음 글자 */
+.logo{position:relative;display:inline-block;margin-right:.1em}
+.er{display:block;height:1.05em;width:auto;margin-bottom:-.1em}
+.fx{position:absolute;left:-.05em;bottom:88%;font-style:normal;font-size:.36em;line-height:1;letter-spacing:.5px;white-space:nowrap;transform:rotate(-14deg);color:var(--mute)}
+.ov h2 .fx{color:var(--yel)}
 main{flex:1;min-height:0;display:grid;grid-template-rows:minmax(0,1fr);gap:20px;width:100%;max-width:1320px;margin:0 auto;padding:8px 16px 12px}
 .play{display:flex;flex-direction:column;gap:8px;min-height:0}
 .hud{flex:none;display:flex;align-items:center;gap:8px}
 .sc{display:flex;align-items:baseline;gap:6px;flex:none}
 .sc span{color:var(--mute);font-size:20px}
-.sc b{font-size:clamp(32px,4.4vw,44px);line-height:1;min-width:1.6ch;color:var(--board)}
-.tb{flex:1 1 30px;height:14px;border-radius:8px;background:rgba(43,38,32,.12);overflow:hidden}
-.tb i{display:block;height:100%;width:100%;border-radius:8px;background:var(--board);transition:width .1s linear}
+.sc b{font-size:clamp(32px,4.4vw,44px);line-height:1;min-width:1.6ch;color:var(--score)}
+.tb{flex:1 1 30px;height:14px;border-radius:8px;background:var(--track);overflow:hidden}
+.tb i{display:block;height:100%;width:100%;border-radius:8px;background:var(--bar);transition:width .1s linear}
 .tb.low i{background:#d1453f}
 #tleft{flex:none;font-size:clamp(26px,3.4vw,32px);line-height:1;text-align:end;font-variant-numeric:tabular-nums}
-button{font:inherit;font-weight:700;font-size:20px;min-height:42px;padding:0 16px;border-radius:12px;border:1.5px solid rgba(43,38,32,.35);background:#fffaf0;color:var(--ink);cursor:pointer;touch-action:manipulation}
-button:hover{background:#fff}
+button{font:inherit;font-weight:700;font-size:20px;min-height:42px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--btn);color:var(--ink);cursor:pointer;touch-action:manipulation}
+button:hover{background:var(--btnh)}
 button:disabled{opacity:.5;cursor:default}
 .tools{display:flex;gap:6px;flex:none}
 .ic{width:42px;padding:0;display:grid;place-items:center}
 .ic svg{width:23px;height:23px}
 #quit{padding:0 12px}
-#rkOpen{flex:none;display:flex;align-items:center;gap:6px;padding:0 14px}
+#rkOpen{justify-self:end;display:grid;justify-items:center;align-content:center;width:58px;min-height:50px;padding:2px 0;font-size:14px;line-height:1.1}
 #rkOpen svg{width:22px;height:22px}
 :focus-visible{outline:3px solid #3f7fd9;outline-offset:2px}
 
 /* 칠판: 남는 자리에 딱 맞는 크기 */
 .fit{flex:1;min-height:0;container-type:size;display:grid;place-items:start center}
-.frame{width:calc(min(100cqw - 20px,(100cqh - 34px) * var(--ar)) + 20px);background:linear-gradient(160deg,#9b6a40,#7a4c2a);padding:10px 10px 0;border-radius:14px;box-shadow:0 14px 30px rgba(70,45,20,.33),inset 0 1px 0 rgba(255,255,255,.25);touch-action:none;user-select:none;-webkit-user-select:none}
+.frame{width:calc(min(100cqw - 20px,(100cqh - 36px) * var(--ar)) + 20px);background:linear-gradient(160deg,#9b6a40,#7a4c2a);padding:10px 10px 0;border-radius:14px;box-shadow:0 14px 30px rgba(70,45,20,.33),inset 0 1px 0 rgba(255,255,255,.25);touch-action:none;user-select:none;-webkit-user-select:none}
 .board{position:relative;width:100%;aspect-ratio:var(--ar);padding:1.8%;border-radius:6px;color:var(--chalk);container-type:inline-size;background:radial-gradient(55% 45% at 25% 20%,rgba(255,255,255,.07),transparent 70%),radial-gradient(45% 40% at 78% 75%,rgba(255,255,255,.05),transparent 70%),radial-gradient(30% 20% at 60% 35%,rgba(255,255,255,.04),transparent 70%),var(--board);box-shadow:inset 0 0 0 2px #24382e,inset 0 6px 18px rgba(0,0,0,.35)}
 /* 분필 받침: 분필과 지우개, 오른쪽 끝에 새긴 이름 */
-.tray{position:relative;height:24px}
-.tray::before{content:"";position:absolute;left:-4px;right:-4px;top:4px;height:18px;background:linear-gradient(#70462a,#5c3a21);border-radius:0 0 6px 6px;box-shadow:0 3px 0 rgba(0,0,0,.15),inset 0 1px 0 rgba(255,255,255,.1)}
+.tray{position:relative;height:26px}
+.tray::before{content:"";position:absolute;left:-4px;right:-4px;top:4px;height:20px;background:linear-gradient(#70462a,#5c3a21);border-radius:0 0 6px 6px;box-shadow:0 3px 0 rgba(0,0,0,.15),inset 0 1px 0 rgba(255,255,255,.1)}
 .tray i{position:absolute;top:-1px;height:6px;border-radius:3px}
 .tray .c1{left:7%;width:34px;background:#f6f4ec}
 .tray .c2{left:calc(7% + 42px);width:22px;background:var(--yel)}
 .tray .er{left:calc(7% + 76px);top:-5px;width:50px;height:10px;border-radius:2px;background:linear-gradient(#d8cfc0 0 45%,#3d3a37 45%)}
-.by{position:absolute;right:12px;top:4px;height:18px;line-height:18px;font-size:14px;font-weight:700;letter-spacing:.5px;color:#3a2110;text-shadow:0 1px 0 rgba(255,214,170,.3),0 -1px 0 rgba(0,0,0,.25);white-space:nowrap}
+.by{position:absolute;right:12px;top:4px;height:20px;line-height:21px;font-size:16px;font-weight:700;letter-spacing:.5px;color:#f6e0bb;text-shadow:0 1px 1px rgba(0,0,0,.6),0 -1px 0 rgba(0,0,0,.3);white-space:nowrap}
 #gw{position:relative;width:100%;height:100%;cursor:crosshair}
 #grid{display:grid;grid-template-columns:repeat(var(--c,15),minmax(0,1fr));grid-template-rows:repeat(var(--r,10),minmax(0,1fr));width:100%;height:100%}
 .s{position:relative;display:grid;place-items:center}
@@ -72,6 +84,7 @@ button:disabled{opacity:.5;cursor:default}
 .ov{position:absolute;inset:0;display:grid;place-items:center;padding:14px;border-radius:6px;background:rgba(36,60,49,.92);text-align:center;overflow:hidden;user-select:text;-webkit-user-select:text}
 .ov>div{display:grid;gap:11px;justify-items:center;width:max-content;max-width:min(460px,100%)}
 .ov h2{font-size:clamp(32px,6.5cqw,56px);line-height:1.05;margin:0}
+.ov h2 small{color:var(--soft)}
 .ov p{margin:0}
 .ov label,.hint,#cLab,#cWho,#eMode,#eSave,.how{color:var(--soft)}
 .rule{font-size:24px;line-height:1.3;color:var(--chalk)}
@@ -91,29 +104,29 @@ input::placeholder{color:#9fb8ab}
 
 /* 대결 알림 쪽지: 화면 위에 떠서 칠판 크기를 바꾸지 않아요 */
 .note{position:fixed;z-index:20;top:8px;left:50%;width:min(94vw,660px);transform:translateX(-50%) rotate(-.4deg);display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:6px 12px;padding:10px 44px 10px 16px;background:#fff1a6;border-radius:4px;box-shadow:0 8px 20px rgba(70,45,20,.3)}
-.note p{margin:0;flex:1 1 280px;font-size:20px;line-height:1.35}
+.note p{margin:0;flex:1 1 280px;font-size:20px;line-height:1.35;color:#2b2620}
 .note button{flex:none;background:var(--board);border-color:var(--board);color:#fff}
 .note .x{position:absolute;top:4px;right:4px;width:38px;min-height:38px;padding:0;background:transparent;border:0;color:var(--mute);font-size:26px;line-height:1}
 
 /* 순위표 */
-.paper{position:relative;display:flex;flex-direction:column;min-height:0;padding:28px 18px 16px 28px;border-radius:4px;box-shadow:0 10px 26px rgba(70,45,20,.18);background:linear-gradient(90deg,transparent 16px,rgba(209,69,63,.35) 16px 18px,transparent 18px),repeating-linear-gradient(#fffdf6 0 33px,#dce8f2 33px 34px)}
+.paper{position:relative;display:flex;flex-direction:column;min-height:0;padding:28px 18px 16px 28px;border-radius:4px;box-shadow:0 10px 26px var(--shadow);background:linear-gradient(90deg,transparent 16px,var(--margin) 16px 18px,transparent 18px),repeating-linear-gradient(var(--paper) 0 33px,var(--rule) 33px 34px)}
 .paper::before{content:"";position:absolute;top:10px;left:50%;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#ff8a80,#c0392b);box-shadow:0 2px 3px rgba(0,0,0,.3)}
 .paper h2{font-size:34px;line-height:1.05;margin:0 0 10px}
 .paper .x{position:absolute;top:8px;right:8px;width:42px;padding:0;font-size:24px;line-height:1}
 .tabs{display:flex;gap:6px;flex:none}
-.tabs button{flex:1;padding:0 6px;background:#fffdf6;font-size:19px}
-.tabs button[aria-selected=true]{background:var(--board);border-color:var(--board);color:#fff}
+.tabs button{flex:1;padding:0 6px;background:var(--paper);font-size:19px}
+.tabs button[aria-selected=true]{background:var(--tabon);border-color:var(--tabon);color:#fff}
 .sub{flex:none;color:var(--mute);font-size:19px;margin:10px 0 6px;line-height:1.35;white-space:pre-line}
 .sub:empty{display:none}
 ol{list-style:none;margin:0;padding:0;display:grid;align-content:start;gap:2px;overflow-y:auto;overscroll-behavior:contain;min-height:0}
 li{display:grid;grid-template-columns:2em minmax(0,1fr) auto;align-items:center;gap:8px;padding:3px 6px;border-radius:6px}
-li.me{background:rgba(255,226,122,.6)}
+li.me{background:var(--me)}
 .n{font-size:23px;color:var(--mute);text-align:center}
-li.top .n{color:#c0392b}
+li.top .n{color:var(--red)}
 .nm{font-size:24px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .v{font-size:26px}
 .empty{flex:none;color:var(--mute);font-size:19px;margin:8px 0 0}
-#rkBack{position:fixed;inset:0;z-index:29;background:rgba(43,38,32,.4)}
+#rkBack{position:fixed;inset:0;z-index:29;background:var(--back)}
 
 /* 넓은 화면: 칠판 옆에 순위표 */
 @media(min-width:900px) and (min-height:500px){
@@ -137,14 +150,15 @@ li.top .n{color:#c0392b}
   .sc span{font-size:18px}
   .note p{font-size:18px}
 }
-@media(max-height:520px){h1{font-size:26px}header{padding-top:6px}main{padding-top:4px;padding-bottom:6px}.play{gap:6px}}
+@media(max-height:520px){h1{font-size:22px}header{padding-top:6px}main{padding-top:4px;padding-bottom:6px}.play{gap:6px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 <header>
-  <h1>태청야학 칠판게임</h1>
-  <button id="rkOpen" aria-haspopup="dialog"></button>
+  <button id="dk" class="ic"></button>
+  <h1><small>🤍 태청야학 🤍</small><span class="logo" aria-hidden="true"><i class="fx">쇽샥</i><svg class="er" viewBox="0 0 50 36"><g transform="rotate(-14 25 17)"><rect x="6" y="6" width="36" height="14" rx="3.5" fill="#e8d6ae" stroke="#a5864f" stroke-width="1.6"/><path d="M11 11.5h26" stroke="#c7ab78" stroke-width="1.6" stroke-linecap="round"/><rect x="6" y="18" width="36" height="7.5" rx="2.2" fill="#4a4540"/></g><g fill="currentColor" opacity=".55"><circle cx="43" cy="30" r="2"/><circle cx="48" cy="25.5" r="1.3"/><circle cx="37" cy="33.5" r="1.2"/></g></svg></span>칠판 지우기 ✨</h1>
+  <button id="rkOpen" aria-haspopup="dialog" aria-label="순위표 보기"></button>
 </header>
 
 <div class="note" id="ban" hidden role="status"><p id="banT"></p><button id="banB"></button><button class="x" id="banX" aria-label="알림 닫기">×</button></div>
@@ -163,7 +177,7 @@ li.top .n{color:#c0392b}
           <div id="gw"><div id="grid"></div><div id="sel"></div></div>
           <div class="ov" id="ov">
             <div id="oStart">
-              <h2>태청야학 칠판게임</h2>
+              <h2><small>🤍 태청야학 🤍</small><span class="logo" aria-hidden="true"><i class="fx">쇽샥</i><svg class="er" viewBox="0 0 50 36"><g transform="rotate(-14 25 17)"><rect x="6" y="6" width="36" height="14" rx="3.5" fill="#e8d6ae" stroke="#a5864f" stroke-width="1.6"/><path d="M11 11.5h26" stroke="#c7ab78" stroke-width="1.6" stroke-linecap="round"/><rect x="6" y="18" width="36" height="7.5" rx="2.2" fill="#4a4540"/></g><g fill="currentColor" opacity=".55"><circle cx="43" cy="30" r="2"/><circle cx="48" cy="25.5" r="1.3"/><circle cx="37" cy="33.5" r="1.2"/></g></svg></span>칠판 지우기 ✨</h2>
               <p class="rule">네모칸 안에 숫자의 합이<br>10이 되게 만드세요!</p>
               <p class="how">숫자 하나에 1점, 제한시간 2분</p>
               <label for="nick">순위표에 쓸 이름</label>
@@ -208,7 +222,7 @@ li.top .n{color:#c0392b}
 // 구글 앱스 스크립트 웹 앱 주소
 const API='https://script.google.com/macros/s/AKfycbw-H_bEUd-wK4i861w7GGscKCYw0jiVcX8hnTSqNPpBt1mYkV_yACSlmlv0ONJDyJn4MA/exec';
 // 배경 노래: index.html 옆에 올린 파일 이름과 재생 속도
-const MUSIC='bgm.mp3',SPEED=1.3;
+const MUSIC='bgm.mp3',SPEED=1.3,FAST=1.6;   // 평소 1.3배, 30초 남으면 1.6배
 
 const $=s=>document.querySelector(s);
 const grid=$('#grid'),gw=$('#gw'),frame=$('#frame'),fit=$('#fit'),sel=$('#sel'),ov=$('#ov'),scoreEl=$('#score'),tfill=$('#tfill'),tleft=$('#tleft'),tb=$('#tb'),nickIn=$('#nick'),bHost=$('#bHost'),bJoin=$('#bJoin'),hint=$('#hint'),ban=$('#ban'),banT=$('#banT'),banB=$('#banB'),sBtn=$('#snd'),mBtn=$('#mus'),cGo=$('#cGo'),quitB=$('#quit'),rkOpen=$('#rkOpen');
@@ -218,6 +232,8 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const mm=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const rnd32=()=>Math.floor(Math.random()*4294967296)>>>0;
 const hm=t=>new Date(t).toLocaleTimeString('ko-KR',{hour:'numeric',minute:'2-digit'});
+// 오늘 날짜(한국 시간, 연도 없이): 예) 12월 14일
+const md=t=>{const p=new Intl.DateTimeFormat('en-US',{timeZone:'Asia/Seoul',month:'numeric',day:'numeric'}).formatToParts(new Date(t)),g=k=>(p.find(x=>x.type===k)||{}).value;return `${g('month')}월 ${g('day')}일`};
 const setT=(el,t)=>{if(el.textContent!==t)el.textContent=t};
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const gid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
@@ -231,9 +247,17 @@ const IC={
   off:SV+'<path d="M11 5 6 9H3v6h3l5 4z" fill="currentColor"/><path d="M16 9l6 6M22 9l-6 6"/></svg>',
   mOn:SV+'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/></svg>',
   mOff:SV+'<path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/><path d="M3 3l18 18" stroke-width="2.4"/></svg>',
+  moon:SV+'<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="currentColor"/></svg>',
+  sun:SV+'<circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.5v2.2M12 19.3v2.2M4.6 4.6l1.6 1.6M17.8 17.8l1.6 1.6M2.5 12h2.2M19.3 12h2.2M4.6 19.4l1.6-1.6M17.8 6.2l1.6-1.6"/></svg>',
   cup:SV+'<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>'
 };
-rkOpen.innerHTML=IC.cup+'순위표';
+rkOpen.innerHTML=IC.cup+'<span>순위표</span>';
+// ---------- 다크모드 ----------
+const dk=$('#dk'),root=document.documentElement,sysDark=matchMedia('(prefers-color-scheme: dark)');
+function theme(){const d=root.classList.contains('dark');dk.innerHTML=d?IC.sun:IC.moon;dk.setAttribute('aria-label',d?'밝은 화면으로':'어두운 화면으로');dk.title=dk.getAttribute('aria-label')}
+dk.addEventListener('click',()=>{const d=!root.classList.contains('dark');root.classList.toggle('dark',d);try{localStorage.setItem('chalk10-theme',d?'dark':'light')}catch(e){}theme()});
+sysDark.addEventListener&&sysDark.addEventListener('change',e=>{let t=null;try{t=localStorage.getItem('chalk10-theme')}catch(_){}if(!t){root.classList.toggle('dark',e.matches);theme()}});
+theme();
 
 let G={on:false,v:gen(rnd32()),score:0},cells=[],cols=W,rows=H,P=null,joined=null,D=null,ac=null;
 let R=null,rk={today:[],all:[],round:[]},tab='today',net=API?'load':'none',off=0,pt=null,hostKey=null,banHide=null,hintMode='';
@@ -249,9 +273,10 @@ const bgm=new Audio();bgm.loop=true;bgm.preload='auto';
 bgm.addEventListener('error',()=>{mBtn.hidden=true});
 bgm.src=MUSIC;
 // 노래는 게임하는 동안에만 나와요.
+const rate=()=>G.on&&G.endAt-Date.now()<=30000?FAST:SPEED;
 function tune(){
   if(mBtn.hidden)return;
-  if(music&&G.on){bgm.defaultPlaybackRate=SPEED;bgm.playbackRate=SPEED;bgm.preservesPitch=true;bgm.webkitPreservesPitch=true;bgm.play().catch(()=>{})}
+  if(music&&G.on){const r=rate();bgm.defaultPlaybackRate=r;bgm.playbackRate=r;bgm.preservesPitch=true;bgm.webkitPreservesPitch=true;bgm.play().catch(()=>{})}
   else bgm.pause();
 }
 // 폰 브라우저는 버튼을 누를 때만 소리를 허락해서, 시작 버튼을 누를 때 미리 소리 없이 한 번 틀어 둬요.
@@ -265,11 +290,29 @@ function icons(){
   sBtn.innerHTML=sound?IC.on:IC.off;sBtn.setAttribute('aria-label',sound?'효과음 끄기':'효과음 켜기');sBtn.title=sound?'효과음 끄기':'효과음 켜기';
   mBtn.innerHTML=music?IC.mOn:IC.mOff;mBtn.setAttribute('aria-label',music?'노래 끄기':'노래 켜기');mBtn.title=music?'노래 끄기':'노래 켜기';
 }
-function ding(){if(!sound||!ac)return;try{const t=ac.currentTime;[523,784].forEach((f,j)=>{const o=ac.createOscillator(),g=ac.createGain(),s=t+j*.07;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(.18,s+.01);g.gain.exponentialRampToValueAtTime(.001,s+.3);o.connect(g).connect(ac.destination);o.start(s);o.stop(s+.35)})}catch(e){}}
+// 지울 때 나는 '쇽샥' 소리: 지우개로 두 번 쓱 닦는 소리를 바로 만들어요(소리 파일 없음).
+// 거친 높은 소리는 줄이고, 부드럽게 커졌다 작아지게 했어요. 한 번 지우면 한 번 나요.
+let noise=null;
+function swish(c,t0){
+  if(!noise||noise.sampleRate!==c.sampleRate){
+    const n=Math.floor(c.sampleRate*.7);noise=c.createBuffer(1,n,c.sampleRate);const d=noise.getChannelData(0);let b0=0,b1=0,b2=0;
+    for(let i=0;i<n;i++){const w=Math.random()*2-1;b0=.99765*b0+w*.099046;b1=.963*b1+w*.2965164;b2=.57*b2+w*1.0526913;d[i]=(b0+b1+b2+w*.1848)*.22}
+  }
+  const lp=c.createBiquadFilter(),hp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=3000;lp.Q.value=.5;hp.type='highpass';hp.frequency.value=280;lp.connect(hp).connect(c.destination);
+  const k=.9+Math.random()*.2;
+  [[0,700,1800,.18,.38],[.16,1600,750,.24,.42]].forEach(([dt,f0,f1,len,vol])=>{
+    const s=c.createBufferSource(),bp=c.createBiquadFilter(),g=c.createGain(),t=t0+dt,cv=new Float32Array(48);
+    for(let i=0;i<48;i++){const x=i/47;cv[i]=vol*k*Math.pow(Math.sin(Math.PI*Math.pow(x,.8)),2)}
+    s.buffer=noise;bp.type='bandpass';bp.Q.value=.75;bp.frequency.setValueAtTime(f0,t);bp.frequency.exponentialRampToValueAtTime(f1,t+len);
+    g.gain.value=0;g.gain.setValueCurveAtTime(cv,t,len);
+    s.connect(bp).connect(g).connect(lp);s.start(t,Math.random()*.4);s.stop(t+len+.02);
+  });
+}
+function ding(){if(!sound||!ac)return;try{if(ac.state==='suspended')ac.resume();swish(ac,ac.currentTime)}catch(e){}}
 
 // ---------- 판 그리기 ----------
 // 남는 자리에서 칠판이 더 크게 나오는 방향(가로 15칸 또는 세로 15칸)을 골라요.
-function wantPort(){const w=fit.clientWidth-20,h=fit.clientHeight-34;if(w<=0||h<=0)return false;return Math.min(w/10,h/15)>Math.min(w/15,h/10)*1.05}
+function wantPort(){const w=fit.clientWidth-20,h=fit.clientHeight-36;if(w<=0||h<=0)return false;return Math.min(w/10,h/15)>Math.min(w/15,h/10)*1.05}
 function build(){
   const port=wantPort();
   cols=port?H:W;rows=port?W:H;
@@ -398,7 +441,7 @@ function tick(){
       else{joined=null;show('oStart')}
     }else if(P){if(now>=P.t)begin(P.cfg);else count('곧 시작해요',P.t-now,false)}
   }
-  if(G.on){const left=G.endAt-now;tfill.style.width=Math.max(0,left/DUR*100)+'%';setT(tleft,mm(left));tb.classList.toggle('low',left<15000);if(left<=0)finish(true)}
+  if(G.on){const left=G.endAt-now;tfill.style.width=Math.max(0,left/DUR*100)+'%';setT(tleft,mm(left));tb.classList.toggle('low',left<=30000);if(music&&!bgm.paused&&bgm.playbackRate!==rate())bgm.playbackRate=rate();if(left<=0)finish(true)}
   else{tfill.style.width='100%';setT(tleft,mm(DUR));tb.classList.remove('low')}
   banner(sn);
   // 대결은 한 번에 하나: 열린 대결이 있으면 '열기' 대신 '참가하기'와 안내가 보여요.
@@ -469,7 +512,7 @@ function renderRank(){
   for(const b of document.querySelectorAll('.tabs button'))b.setAttribute('aria-selected',String(b.dataset.t===tab));
   const L=$('#list'),E=$('#rempty');
   const SAME='같은 이름은 가장 높은 점수만 올라가요.';
-  setT($('#rhead'),tab==='round'?(R?`${hm(R.startAt)}에 ${iga(R.j[0]||'누군가')} 연 대결이에요.${R.j.length?`\n(참가 ${R.j.length}명: ${R.j.slice(0,20).join(', ')}${R.j.length>20?` 외 ${R.j.length-20}명`:''})`:''}`:''):tab==='today'?'오늘의 최고 기록이에요.\n'+SAME:'지금까지의 최고 기록이에요.\n'+SAME);
+  setT($('#rhead'),tab==='round'?(R?`${hm(R.startAt)}에 ${iga(R.j[0]||'누군가')} 연 대결이에요.${R.j.length?`\n(참가 ${R.j.length}명: ${R.j.slice(0,20).join(', ')}${R.j.length>20?` 외 ${R.j.length-20}명`:''})`:''}`:''):tab==='today'?`${md(sNow())}의 최고 기록이에요.\n`+SAME:'지금까지의 최고 기록이에요.\n'+SAME);
   const list=tab==='round'?(R?rk.round:[]):rk[tab];
   let msg='';
   if(net==='none')msg='아직 점수 저장소가 연결되지 않았어요. 연습은 지금도 할 수 있어요.';
