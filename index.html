@@ -236,7 +236,7 @@ const IC={
 rkOpen.innerHTML=IC.cup+'순위표';
 
 let G={on:false,v:gen(rnd32()),score:0},cells=[],cols=W,rows=H,P=null,joined=null,D=null,ac=null;
-let R=null,rk={today:[],all:[],round:[]},tab='today',net=API?'load':'none',off=0,pt=null,hostKey=null,banHide=null;
+let R=null,rk={today:[],all:[],round:[]},tab='today',net=API?'load':'none',off=0,pt=null,hostKey=null,banHide=null,hintMode='';
 const played=new Set();
 let nick='',sound=true,music=true;
 try{nick=localStorage.getItem('chalk10-nick')||'';sound=localStorage.getItem('chalk10-sound')!=='0';music=localStorage.getItem('chalk10-music')!=='0'}catch(e){}
@@ -248,10 +248,18 @@ const sNow=()=>Date.now()+off;
 const bgm=new Audio();bgm.loop=true;bgm.preload='auto';
 bgm.addEventListener('error',()=>{mBtn.hidden=true});
 bgm.src=MUSIC;
+// 노래는 게임하는 동안에만 나와요.
 function tune(){
   if(mBtn.hidden)return;
-  if(music){bgm.defaultPlaybackRate=SPEED;bgm.playbackRate=SPEED;bgm.preservesPitch=true;bgm.webkitPreservesPitch=true;bgm.play().catch(()=>{})}
+  if(music&&G.on){bgm.defaultPlaybackRate=SPEED;bgm.playbackRate=SPEED;bgm.preservesPitch=true;bgm.webkitPreservesPitch=true;bgm.play().catch(()=>{})}
   else bgm.pause();
+}
+// 폰 브라우저는 버튼을 누를 때만 소리를 허락해서, 시작 버튼을 누를 때 미리 소리 없이 한 번 틀어 둬요.
+let unlocked=false;
+function unlock(){
+  if(unlocked||mBtn.hidden)return;unlocked=true;
+  bgm.muted=true;const done=()=>{if(!G.on)bgm.pause();bgm.muted=false};
+  try{bgm.play().then(done,done)}catch(e){done()}
 }
 function icons(){
   sBtn.innerHTML=sound?IC.on:IC.off;sBtn.setAttribute('aria-label',sound?'효과음 끄기':'효과음 켜기');sBtn.title=sound?'효과음 끄기':'효과음 켜기';
@@ -343,12 +351,13 @@ function begin(cfg){
   P=null;if(cfg.mode==='round'){joined=null;played.add(cfg.rid)}
   G={on:true,mode:cfg.mode,rid:cfg.rid||null,v:gen(cfg.seed),score:0,endAt:cfg.endAt};
   rank(false);scrollTo(0,0);
-  scoreEl.textContent='0';build();show(null);quitB.hidden=false;rkOpen.style.visibility='hidden';lockSize(true);
+  scoreEl.textContent='0';build();show(null);try{bgm.currentTime=0}catch(e){}tune();quitB.hidden=false;rkOpen.style.visibility='hidden';lockSize(true);
 }
-function stopPlay(){G.on=false;clearSel();quitB.hidden=true;rkOpen.style.visibility='';lockSize(false)}
+function stopPlay(){G.on=false;tune();clearSel();quitB.hidden=true;rkOpen.style.visibility='';lockSize(false)}
 function finish(save){
   if(!G.on)return;stopPlay();
-  if(!save){show('oStart');return}
+  // 대결 중에 '그만'을 눌렀으면 다시 참가할 수 있어요.
+  if(!save){if(G.mode==='round')played.delete(G.rid);show('oStart');return}
   const round=G.mode==='round';
   $('#eScore').textContent=G.score;$('#eMode').textContent=round?'함께 대결 결과':'혼자 하기 결과';
   // 대결이 끝나면 '처음으로'만 보여요.
@@ -357,15 +366,15 @@ function finish(save){
   if(round){tab='round';renderRank();if(!WIDE.matches)setTimeout(()=>{if(!G.on&&!$('#oEnd').hidden)rank(true)},1500)}
 }
 function keepNick(){const v=nickIn.value.trim().slice(0,12);nick=v;try{localStorage.setItem('chalk10-nick',v)}catch(e){}}
-function solo(){keepNick();tune();joined=null;const t=Date.now()+3000;P={t,cfg:{mode:'solo',seed:rnd32(),endAt:t+DUR}};tick()}
+function solo(){keepNick();unlock();joined=null;const t=Date.now()+3000;P={t,cfg:{mode:'solo',seed:rnd32(),endAt:t+DUR}};tick()}
 async function join(){
-  if(!R)return;keepNick();tune();
+  if(!R)return;keepNick();unlock();
   if(G.on)stopPlay();
   P=null;joined=R.id;tab='round';renderRank();tick();
   try{apply(await req({a:'join',rid:R.id,name:nick||'익명'}))}catch(e){}
 }
 async function host(){
-  keepNick();tune();if(!API)return;bHost.disabled=true;setT(hint,'대결을 여는 중이에요.');fitOv();
+  keepNick();unlock();if(!API)return;bHost.disabled=true;setT(hint,'대결을 여는 중이에요.');fitOv();
   try{
     const s=await req({a:'open',name:nick||'익명'});apply(s);
     if(s.ok===false||!R)throw 0;
@@ -392,10 +401,14 @@ function tick(){
   if(G.on){const left=G.endAt-now;tfill.style.width=Math.max(0,left/DUR*100)+'%';setT(tleft,mm(left));tb.classList.toggle('low',left<15000);if(left<=0)finish(true)}
   else{tfill.style.width='100%';setT(tleft,mm(DUR));tb.classList.remove('low')}
   banner(sn);
-  // 대결은 한 번에 하나: 열린 대결이 있으면 '열기' 대신 '참가하기'가 보여요.
+  // 대결은 한 번에 하나: 열린 대결이 있으면 '열기' 대신 '참가하기'와 안내가 보여요.
   const open=!!(R&&sn<R.startAt+DUR),canJoin=open&&!played.has(R.id)&&joined!==R.id;
-  const hh=!API||open,jh=!canJoin;
-  if(bHost.hidden!==hh||bJoin.hidden!==jh||hint.hidden!==hh){bHost.hidden=hint.hidden=hh;bJoin.hidden=jh;fitOv()}
+  const mode=!API?'off':!open?'none':canJoin?'join':'busy';
+  if(mode!==hintMode){
+    hintMode=mode;bHost.hidden=mode!=='none';bJoin.hidden=mode!=='join';hint.hidden=mode==='off';
+    hint.innerHTML=mode==='join'?`${esc(iga(R.j[0]||'누군가'))} 연 대결이 열려 있어요!<br>대결 참가하기를 누르면 같이 해요!`:mode==='busy'?'대결이 진행 중이에요!<br>끝나면 새 대결을 열 수 있어요!':HINT;
+    fitOv();
+  }
 }
 function banner(sn){
   let t='',b='';
